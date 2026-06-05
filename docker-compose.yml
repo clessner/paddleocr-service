@@ -1,0 +1,16 @@
+services:
+  paddleocr:
+    image: ghcr.io/clessner/paddleocr-service:latest
+    container_name: paddleocr
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - TZ=Europe/Berlin
+      - OCR_LANG=de
+    networks:
+      - n8n_net
+
+networks:
+  n8n_net:
+    external: true
