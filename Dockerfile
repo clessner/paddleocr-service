@@ -1,7 +1,8 @@
 FROM python:3.11-slim-bookworm
 
-# System dependencies: fonts for German OCR text layer, image libs
+# System dependencies: build tools, fonts, image libs
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
     fonts-dejavu-core \
     libgl1 \
     libglib2.0-0 \
@@ -13,10 +14,14 @@ RUN pip install --no-cache-dir \
     paddlepaddle==3.0.0 \
     paddleocr==2.10.0 \
     fastapi==0.115.* \
-    uvicorn[standard]==0.34.* \
+    "uvicorn[standard]==0.34.*" \
     python-multipart \
     fpdf2==2.8.* \
     Pillow
+
+# Remove build tools to reduce image size
+RUN apt-get purge -y --auto-remove build-essential \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY app.py .
