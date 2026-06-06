@@ -19,8 +19,11 @@ RUN pip install --no-cache-dir \
     fpdf2==2.8.* \
     Pillow
 
-# Remove build tools to reduce image size
-RUN apt-get purge -y --auto-remove build-essential \
+# Remove only build tools (keep shared libs intact)
+RUN apt-get update && apt-get purge -y build-essential \
+    && apt-get autoremove -y --purge \
+       -o APT::AutoRemove::RecommendsImportant=false \
+       -o APT::AutoRemove::SuggestsImportant=false \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

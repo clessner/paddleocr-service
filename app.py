@@ -75,7 +75,7 @@ async def create_pdf(file: UploadFile = File(...)):
         pdf.image(tmp_path, x=0, y=0, w=pt_w, h=pt_h)
 
         # Add Unicode font for German text (umlauts etc.)
-        pdf.add_font("DejaVu", "", FONT_PATH, uni=True)
+        pdf.add_font("DejaVu", "", FONT_PATH)
 
         # Scale factors: pixel coords -> PDF points
         sx = pt_w / px_w
@@ -92,10 +92,8 @@ async def create_pdf(file: UploadFile = File(...)):
                 box_h = (bbox[3][1] - bbox[0][1]) * sy
                 font_size = max(box_h * 0.85, 4)
 
-                pdf.set_font("DejaVu", size=font_size)
-                pdf.set_text_color(0, 0, 0)
-                with pdf.local_context():
-                    pdf.set_text_rendering_mode("INVISIBLE")
+                with pdf.local_context(text_mode="INVISIBLE"):
+                    pdf.set_font("DejaVu", size=font_size)
                     pdf.set_xy(x, y)
                     pdf.cell(text=text)
 
