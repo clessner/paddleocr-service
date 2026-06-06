@@ -1,6 +1,6 @@
 services:
   paddleocr:
-    image: ghcr.io/clessner/paddleocr-service:latest
+    image: clessner76/paddleocr-service:latest
     container_name: paddleocr
     restart: unless-stopped
     ports:
