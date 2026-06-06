@@ -1,6 +1,7 @@
 """
 PaddleOCR PDF Service
 Converts images (JPEG/PNG) to searchable PDFs with invisible OCR text layer.
+Uses PaddleOCR models via ONNX Runtime (no AVX required).
 """
 import io
 import os
@@ -8,21 +9,20 @@ import tempfile
 
 from fastapi import FastAPI, File, UploadFile
 from fastapi.responses import Response
-from paddleocr import PaddleOCR
+from rapidocr_onnxruntime import RapidOCR
 from PIL import Image
 from fpdf import FPDF
 
 app = FastAPI(title="PaddleOCR PDF Service")
 
-LANG = os.environ.get("OCR_LANG", "de")
 FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
-ocr = PaddleOCR(use_angle_cls=True, lang=LANG, show_log=False)
+ocr = RapidOCR()
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "lang": LANG}
+    return {"status": "ok", "engine": "rapidocr-onnxruntime"}
 
 
 @app.post("/ocr/text")
@@ -34,11 +34,11 @@ async def extract_text(file: UploadFile = File(...)):
         tmp_path = tmp.name
 
     try:
-        result = ocr.ocr(tmp_path, cls=True)
+        result, _ = ocr(tmp_path)
         lines = []
-        if result and result[0]:
-            for line in result[0]:
-                lines.append({"text": line[1][0], "confidence": round(line[1][1], 4)})
+        if result:
+            for line in result:
+                lines.append({"text": line[1], "confidence": round(line[2], 4)})
         full_text = "\n".join(l["text"] for l in lines)
         return {"lines": lines, "full_text": full_text}
     finally:
@@ -58,7 +58,7 @@ async def create_pdf(file: UploadFile = File(...)):
         tmp_path = tmp.name
 
     try:
-        result = ocr.ocr(tmp_path, cls=True)
+        result, _ = ocr(tmp_path)
 
         # Image dimensions in pixels
         px_w, px_h = img.size
@@ -82,10 +82,10 @@ async def create_pdf(file: UploadFile = File(...)):
         sy = pt_h / px_h
 
         # Add invisible OCR text layer
-        if result and result[0]:
-            for line in result[0]:
+        if result:
+            for line in result:
                 bbox = line[0]  # [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
-                text = line[1][0]
+                text = line[1]
 
                 x = bbox[0][0] * sx
                 y = bbox[0][1] * sy
